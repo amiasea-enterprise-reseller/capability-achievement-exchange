@@ -1,0 +1,22 @@
+{
+  "schema": "Schemas/achievement-exchange.graphql",
+  "documents": "Operations/**/*.graphql",
+  "extensions": {
+    "strawberryShake": {
+      "name": "AchievementExchangeClient",
+      "namespace": "Amiasea.Reseller.AchievementExchange.GQL.Client.GraphQL",
+      "dependencyInjection": true,
+      "razorComponents": true,
+      "records": {
+        "inputs": false,
+        "entities": false
+      },
+      "transportProfiles": [
+        {
+          "default": "Http",
+          "subscription": "WebSocket"
+        }
+      ]
+    }
+  }
+}

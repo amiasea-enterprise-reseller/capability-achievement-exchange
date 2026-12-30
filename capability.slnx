@@ -1,0 +1,35 @@
+<Solution>
+  <Folder Name="/capability-achievement-exchange/api/">
+    <Project Path="src/Amiasea.Reseller.AchievementExchange.Api/Amiasea.Reseller.AchievementExchange.Api.csproj" />
+  </Folder>
+  <Folder Name="/capability-achievement-exchange/contract/">
+    <Project Path="src/Amiasea.Reseller.AchievementExchange.Contract/Amiasea.Reseller.AchievementExchange.Contract.csproj" />
+  </Folder>
+  <Folder Name="/capability-achievement-exchange/data/">
+    <Project Path="src/Amiasea.Reseller.AchievementExchange.Data/Amiasea.Reseller.AchievementExchange.Data.csproj" />
+  </Folder>
+  <Folder Name="/capability-achievement-exchange/migration/">
+    <Project Path="src/Amiasea.Reseller.AchievementExchange.Data.Migration/Amiasea.Reseller.AchievementExchange.Data.Migration.csproj" />
+  </Folder>
+  <Folder Name="/capability-achievement-exchange/processing/">
+    <Project Path="src/Amiasea.Reseller.AchievementExchange.Processing/Amiasea.Reseller.AchievementExchange.Processing.csproj" />
+  </Folder>
+  <Folder Name="/capability-achievement-exchange/client/">
+    <Project Path="src/Amiasea.Reseller.AchievementExchange.GQL.Client/Amiasea.Reseller.AchievementExchange.GQL.Client.csproj" />
+  </Folder>
+  <Folder Name="/capability-achievement-exchange/operation/">
+    <Project Path="src/Amiasea.Reseller.AchievementExchange.Operation/Amiasea.Reseller.AchievementExchange.Operation.csproj" />
+  </Folder>
+  <Folder Name="/capability-achievement-exchange/test/">
+    <Project Path="test/Amiasea.Reseller.AchievementExchange.Api.Test/Amiasea.Reseller.AchievementExchange.Api.Test.csproj" />
+    <Project Path="test/Amiasea.Reseller.AchievementExchange.Processing.Test/Amiasea.Reseller.AchievementExchange.Processing.Test.csproj" />
+    <Project Path="test/Amiasea.Reseller.AchievementExchange.Ui.Test/Amiasea.Reseller.AchievementExchange.Ui.Test.csproj" />
+    <Project Path="test/Amiasea.Reseller.AchievementExchange.Worker.Test/Amiasea.Reseller.AchievementExchange.Worker.Test.csproj" />
+  </Folder>
+  <Folder Name="/capability-achievement-exchange/ui/">
+    <Project Path="src/Amiasea.Reseller.AchievementExchange.Ui/Amiasea.Reseller.AchievementExchange.Ui.csproj" />
+  </Folder>
+  <Folder Name="/capability-achievement-exchange/worker/">
+    <Project Path="src/Amiasea.Reseller.AchievementExchange.Worker/Amiasea.Reseller.AchievementExchange.Worker.csproj" />
+  </Folder>
+</Solution>

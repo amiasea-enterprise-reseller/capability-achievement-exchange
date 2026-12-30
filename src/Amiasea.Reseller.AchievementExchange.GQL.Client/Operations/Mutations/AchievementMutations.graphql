@@ -1,0 +1,25 @@
+mutation RegisterListingQualifiedAchievement(
+  $listingId: Int!
+  $campaignId: Int!
+  $reason: String
+  $sourceCapability: String!
+  $occurredAt: DateTime!
+  $correlationId: String
+) {
+  registerQualifiedListingAchievement(
+    listingId: $listingId
+    campaignId: $campaignId
+    reason: $reason
+    sourceCapability: $sourceCapability
+    occurredAt: $occurredAt
+    correlationId: $correlationId
+  ) {
+    id
+    sourceCapability
+    occurredAt
+    correlationId
+    listingId
+    campaignId
+    reason
+  }
+}

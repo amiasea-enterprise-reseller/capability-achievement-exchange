@@ -1,0 +1,308 @@
+@page "/achievement-exchange"
+@layout AchievementExchangeLayout
+@rendermode InteractiveServer
+@inherits AchievementExchangePageBase
+@using System.Text.Json
+@inject IAchievementExchangeClient Client
+
+<PageTitle>Achievement Exchange — Events</PageTitle>
+
+<div class="d-flex justify-content-between align-items-start mb-3">
+    <div>
+        <h1 class="h2 mb-1">Achievement Events</h1>
+        <p class="text-muted mb-0">Read-only domain-level activity recorded by Achievement Exchange, alongside correlation and OpenTelemetry trace identifiers.</p>
+    </div>
+    <button class="btn btn-outline-secondary" type="button" @onclick="RefreshAsync" disabled="@IsLoading">
+        Refresh
+    </button>
+</div>
+
+@if (LoadError is not null)
+{
+    <div class="alert alert-warning" role="alert">@LoadError</div>
+}
+
+@if (IsLoading && _events.Count == 0)
+{
+    <p role="status">Loading achievement events...</p>
+}
+else
+{
+    <div class="row g-2 mb-3" aria-label="Event summary">
+        <div class="col-6 col-md-3">
+            <div class="card card-body py-2">
+                <span class="text-muted small">Total events</span>
+                <strong class="fs-5">@_events.Count</strong>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card card-body py-2">
+                <span class="text-muted small">Sources</span>
+                <strong class="fs-5">@AvailableSources.Count</strong>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card card-body py-2">
+                <span class="text-muted small">Event types</span>
+                <strong class="fs-5">@AvailableTypes.Count</strong>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card card-body py-2">
+                <span class="text-muted small">Latest event</span>
+                <strong class="small">@LatestOccurredAtDisplay</strong>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-2 align-items-end mb-3" aria-label="Event filters">
+        <div class="col-12 col-md-5">
+            <label class="form-label" for="event-filter">Search</label>
+            <input id="event-filter" class="form-control" @bind="_filter" @bind:event="oninput"
+                   placeholder="Type, source, correlation, trace, or payload" />
+        </div>
+        <div class="col-6 col-md-3">
+            <label class="form-label" for="source-filter">Source capability</label>
+            <select id="source-filter" class="form-select" @bind="_sourceFilter">
+                <option value="">All sources</option>
+                @foreach (var source in AvailableSources)
+                {
+                    <option value="@source">@source</option>
+                }
+            </select>
+        </div>
+        <div class="col-6 col-md-3">
+            <label class="form-label" for="type-filter">Achievement type</label>
+            <select id="type-filter" class="form-select" @bind="_typeFilter">
+                <option value="">All types</option>
+                @foreach (var type in AvailableTypes)
+                {
+                    <option value="@type">@type</option>
+                }
+            </select>
+        </div>
+        <div class="col-12 col-md-1 d-grid">
+            <button class="btn btn-outline-secondary" type="button" @onclick="ClearFilters"
+                    disabled="@(!HasActiveFilters)">
+                Clear
+            </button>
+        </div>
+    </div>
+
+    <p class="text-muted" role="status">@FilteredEvents.Count of @_events.Count event(s)</p>
+
+    @if (FilteredEvents.Count == 0)
+    {
+        <p>No achievement events match the current filter.</p>
+    }
+    else
+    {
+        <div class="list-group" aria-label="Achievement event feed">
+            @foreach (var achievementEvent in FilteredEvents)
+            {
+                var summary = TryParseQualifiedListingSummary(achievementEvent);
+                <article class="list-group-item">
+                    <div class="d-flex justify-content-between align-items-start gap-2">
+                        <div>
+                            <span class="badge text-bg-primary me-2">@achievementEvent.AchievementType</span>
+                            <span class="badge text-bg-light border me-2">@achievementEvent.SourceCapability</span>
+                            <span class="text-muted small">#@achievementEvent.Id</span>
+                        </div>
+                        <time class="text-muted small text-nowrap" datetime="@achievementEvent.OccurredAt.ToString("O")">
+                            @achievementEvent.OccurredAt.ToLocalTime().ToString("u")
+                        </time>
+                    </div>
+
+                    @if (summary is not null)
+                    {
+                        <dl class="row mb-0 mt-2 small">
+                            <dt class="col-sm-3 text-muted">Campaign / Listing</dt>
+                            <dd class="col-sm-9 mb-1">
+                                Campaign <strong>#@summary.CampaignId</strong> &middot; Listing <strong>#@summary.ListingId</strong>
+                                @if (summary.ItemizedProductCount is not null)
+                                {
+                                    <span class="text-muted"> &middot; @summary.ItemizedProductCount itemized product(s)</span>
+                                }
+                            </dd>
+                            @if (!string.IsNullOrWhiteSpace(summary.Reason))
+                            {
+                                <dt class="col-sm-3 text-muted">Reason</dt>
+                                <dd class="col-sm-9 mb-1">@summary.Reason</dd>
+                            }
+                        </dl>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(achievementEvent.CorrelationId)
+                        || !string.IsNullOrWhiteSpace(achievementEvent.TraceId)
+                        || !string.IsNullOrWhiteSpace(achievementEvent.SpanId))
+                    {
+                        <div class="mt-2 pt-2 border-top small text-muted d-flex flex-wrap gap-3">
+                            @if (!string.IsNullOrWhiteSpace(achievementEvent.CorrelationId))
+                            {
+                                <span>Correlation: <code>@achievementEvent.CorrelationId</code></span>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(achievementEvent.TraceId) || !string.IsNullOrWhiteSpace(achievementEvent.SpanId))
+                            {
+                                <span>
+                                    Trace: <code>@(achievementEvent.TraceId ?? "—")</code>
+                                    <span class="mx-1">/</span>
+                                    Span: <code>@(achievementEvent.SpanId ?? "—")</code>
+                                </span>
+                            }
+                        </div>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(achievementEvent.PayloadJson))
+                    {
+                        <details class="mt-2">
+                            <summary class="small">Event payload</summary>
+                            <pre class="mt-2 mb-0 p-2 bg-light border rounded small"><code>@FormatJson(achievementEvent.PayloadJson)</code></pre>
+                        </details>
+                    }
+                </article>
+            }
+        </div>
+    }
+}
+
+@code {
+    private static readonly JsonSerializerOptions PrettyJsonOptions = new() { WriteIndented = true };
+
+    private IReadOnlyList<IGetAchievementEvents_AchievementEvents> _events = [];
+    private string _filter = string.Empty;
+    private string _sourceFilter = string.Empty;
+    private string _typeFilter = string.Empty;
+
+    private IReadOnlyList<string> AvailableSources =>
+        _events.Select(e => e.SourceCapability)
+            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(s => s, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+    private IReadOnlyList<string> AvailableTypes =>
+        _events.Select(e => e.AchievementType)
+            .Where(t => !string.IsNullOrWhiteSpace(t))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(t => t, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+    private bool HasActiveFilters =>
+        !string.IsNullOrWhiteSpace(_filter)
+        || !string.IsNullOrWhiteSpace(_sourceFilter)
+        || !string.IsNullOrWhiteSpace(_typeFilter);
+
+    private string LatestOccurredAtDisplay =>
+        _events.Count == 0
+            ? "—"
+            : _events[0].OccurredAt.ToLocalTime().ToString("u");
+
+    private IReadOnlyList<IGetAchievementEvents_AchievementEvents> FilteredEvents =>
+        _events.Where(MatchesFilters).ToArray();
+
+    protected override async Task LoadAsync(CancellationToken cancellationToken)
+    {
+        var result = await Client.GetAchievementEvents.ExecuteAsync(cancellationToken);
+        if (result.Errors is { Count: > 0 })
+        {
+            throw new InvalidOperationException(result.Errors[0].Message);
+        }
+
+        _events = result.Data?.AchievementEvents ?? [];
+    }
+
+    private void ClearFilters()
+    {
+        _filter = string.Empty;
+        _sourceFilter = string.Empty;
+        _typeFilter = string.Empty;
+    }
+
+    private bool MatchesFilters(IGetAchievementEvents_AchievementEvents achievementEvent)
+    {
+        if (!string.IsNullOrWhiteSpace(_sourceFilter)
+            && !string.Equals(achievementEvent.SourceCapability, _sourceFilter, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        if (!string.IsNullOrWhiteSpace(_typeFilter)
+            && !string.Equals(achievementEvent.AchievementType, _typeFilter, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(_filter))
+        {
+            return true;
+        }
+
+        return Contains(achievementEvent.AchievementType)
+            || Contains(achievementEvent.SourceCapability)
+            || Contains(achievementEvent.CorrelationId)
+            || Contains(achievementEvent.TraceId)
+            || Contains(achievementEvent.SpanId)
+            || Contains(achievementEvent.PayloadJson);
+    }
+
+    private bool Contains(string? value) =>
+        value?.Contains(_filter, StringComparison.OrdinalIgnoreCase) == true;
+
+    private static QualifiedListingSummary? TryParseQualifiedListingSummary(
+        IGetAchievementEvents_AchievementEvents achievementEvent)
+    {
+        if (!string.Equals(achievementEvent.AchievementType, "QualifiedListingAchievement", StringComparison.OrdinalIgnoreCase)
+            || string.IsNullOrWhiteSpace(achievementEvent.PayloadJson))
+        {
+            return null;
+        }
+
+        try
+        {
+            using var doc = JsonDocument.Parse(achievementEvent.PayloadJson);
+            var root = doc.RootElement;
+            var listingId = root.TryGetProperty("ListingId", out var listingProp) ? listingProp.GetInt32() : 0;
+            var campaignId = root.TryGetProperty("CampaignId", out var campaignProp) ? campaignProp.GetInt32() : 0;
+            var reason = root.TryGetProperty("Reason", out var reasonProp) && reasonProp.ValueKind == JsonValueKind.String
+                ? reasonProp.GetString()
+                : null;
+
+            int? itemCount = null;
+            if (root.TryGetProperty("ItemizedProductsJson", out var itemsProp)
+                && itemsProp.ValueKind == JsonValueKind.String
+                && !string.IsNullOrWhiteSpace(itemsProp.GetString()))
+            {
+                using var itemsDoc = JsonDocument.Parse(itemsProp.GetString()!);
+                if (itemsDoc.RootElement.ValueKind == JsonValueKind.Array)
+                {
+                    itemCount = itemsDoc.RootElement.GetArrayLength();
+                }
+            }
+
+            return new QualifiedListingSummary(listingId, campaignId, reason, itemCount);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static string FormatJson(string json)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            return JsonSerializer.Serialize(doc.RootElement, PrettyJsonOptions);
+        }
+        catch (JsonException)
+        {
+            return json;
+        }
+    }
+
+    private sealed record QualifiedListingSummary(
+        int ListingId,
+        int CampaignId,
+        string? Reason,
+        int? ItemizedProductCount);
+}

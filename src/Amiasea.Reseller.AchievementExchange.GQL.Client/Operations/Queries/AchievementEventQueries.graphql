@@ -1,0 +1,12 @@
+query GetAchievementEvents {
+  achievementEvents {
+    id
+    achievementType
+    sourceCapability
+    occurredAt
+    correlationId
+    traceId
+    spanId
+    payloadJson
+  }
+}

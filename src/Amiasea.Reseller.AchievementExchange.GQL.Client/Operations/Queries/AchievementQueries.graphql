@@ -1,0 +1,11 @@
+query GetAchievements {
+  achievements {
+    id
+    sourceCapability
+    occurredAt
+    correlationId
+    listingId
+    campaignId
+    reason
+  }
+}
