@@ -11,9 +11,15 @@ public sealed class AchievementExchangeTestFixture
 {
     private const string WorkflowResourceName = "reseller-workflow";
 
+    protected override string CapabilityFilterPattern => "^capability-achievement-exchange$";
+
     protected override string[] GetAppHostArgs(Microsoft.Extensions.Configuration.IConfiguration configuration)
     {
-        return ["Testing:StartMessagingAndHub=false", "--Parameters:start-reseller-workflow=false"];
+        return [
+            .. base.GetAppHostArgs(configuration),
+            "Testing:StartMessagingAndHub=false",
+            "--Parameters:start-reseller-workflow=false"
+        ];
     }
 
     protected override async Task<TestInfrastructureOutput> StartWithOutputAsync(
